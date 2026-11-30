@@ -23,16 +23,20 @@ string(REPLACE "\n" ";" test_names "${test_list}")
 list(REMOVE_ITEM test_names "")
 
 set(ctest_names "")
-file(WRITE "${CTEST_FILE}" "")
+set(ctest_content "")
 
+# Adds one add_test() line to ctest_content, which is written to the file once
+# at the end. A function rather than a macro, so that names containing '${',
+# ';', quotes or backslashes reach the generated file unchanged.
 function(nano_write_test ctest_name)
-    file(APPEND "${CTEST_FILE}" "add_test(\"${ctest_name}\" \"${TEST_EXECUTABLE}\"")
+    set(line "add_test(\"${ctest_name}\" \"${TEST_EXECUTABLE}\"")
 
     foreach(arg IN LISTS ARGN)
-        file(APPEND "${CTEST_FILE}" " \"${arg}\"")
+        string(APPEND line " \"${arg}\"")
     endforeach()
 
-    file(APPEND "${CTEST_FILE}" ")\n")
+    string(APPEND line ")\n")
+    set(ctest_content "${ctest_content}${line}" PARENT_SCOPE)
 
     list(APPEND ctest_names "${ctest_name}")
     set(ctest_names "${ctest_names}" PARENT_SCOPE)
@@ -68,5 +72,5 @@ endif()
 
 list(JOIN ctest_names "]==] [==[" ctest_name_args)
 
-file(APPEND "${CTEST_FILE}"
+file(WRITE "${CTEST_FILE}" "${ctest_content}"
     "set([==[${TEST_TARGET}_TESTS]==] [==[${ctest_name_args}]==])\n")

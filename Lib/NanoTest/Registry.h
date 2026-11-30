@@ -4,8 +4,10 @@
 #include "Printer.h"
 #include "Types.h"
 
+#include <exception>
 #include <source_location>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace nano
@@ -21,9 +23,9 @@ constexpr bool areExceptionsEnabled()
 
 struct Registry
 {
-    void add(std::string_view nameToUse, const std::function<void()>& bodyToUse)
+    void add(std::string_view nameToUse, TestBody bodyToUse)
     {
-        tests.push_back({std::string(nameToUse), bodyToUse});
+        tests.push_back({std::string(nameToUse), std::move(bodyToUse)});
     }
 
     void fail(const std::source_location& loc,

@@ -1,6 +1,7 @@
 #pragma once
 
-#include <functional>
+#include "TestBody.h"
+
 #include <string>
 
 namespace nano
@@ -17,7 +18,7 @@ struct TestFailure
 struct TestCase
 {
     std::string name;
-    std::function<void()> body;
+    TestBody body;
 };
 
 } // namespace nano
