@@ -78,6 +78,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      # Module scanning is off: the runner's CMake otherwise builds the
+      # host's libstdc++ std module with the NDK's clang, which fails.
       - name: Configure
         run: >-
           cmake -B build -G Ninja
@@ -86,6 +88,7 @@ jobs:
           -DANDROID_PLATFORM=24
           -DANDROID_STL=c++_static
           -DCMAKE_CXX_STANDARD=20
+          -DCMAKE_CXX_SCAN_FOR_MODULES=OFF
           -DCMAKE_CROSSCOMPILING_EMULATOR="$GITHUB_WORKSPACE/.github/scripts/adb-run.sh"
       - name: Build
         run: cmake --build build
