@@ -20,7 +20,7 @@ jobs:
             os: windows-latest
           - name: Windows Clang
             os: windows-latest
-            cmake-args: -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl
+            vs-clang: true
           - name: macOS
             os: macos-latest
             cmake-args: -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13 -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
@@ -33,6 +33,21 @@ jobs:
       - name: Setup MSVC
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
+      # Visual Studio's own clang-cl matches its STL; the standalone LLVM on
+      # the runner's PATH can lag behind it (STL1000).
+      - name: Use Visual Studio's clang-cl
+        if: matrix.vs-clang
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * `
+              -requires Microsoft.VisualStudio.Component.VC.Llvm.Clang `
+              -property installationPath
+          if (-not $vs) { throw "Visual Studio's C++ Clang tools are not installed" }
+          $clang = "$vs\VC\Tools\Llvm\x64\bin\clang-cl.exe"
+          & $clang --version
+          "CC=$clang" >> $env:GITHUB_ENV
+          "CXX=$clang" >> $env:GITHUB_ENV
       - name: Configure
         run: cmake -B build -G Ninja ${{ matrix.cmake-args }}
       - name: Build
