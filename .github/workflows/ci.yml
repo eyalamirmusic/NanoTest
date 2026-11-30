@@ -65,6 +65,52 @@ jobs:
       - name: Build
         run: cmake --build build -- -sdk iphonesimulator
 
+  android:
+    name: Android (${{ matrix.abi }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # x86_64 runs on the emulator; arm64-v8a is build-only.
+          - abi: x86_64
+            test: true
+          - abi: arm64-v8a
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      # Module scanning is off: the runner's CMake otherwise builds the
+      # host's libstdc++ std module with the NDK's clang, which fails.
+      - name: Configure
+        run: >-
+          cmake -B build -G Ninja
+          -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake"
+          -DANDROID_ABI=${{ matrix.abi }}
+          -DANDROID_PLATFORM=24
+          -DANDROID_STL=c++_static
+          -DCMAKE_CXX_STANDARD=20
+          -DCMAKE_CXX_SCAN_FOR_MODULES=OFF
+          -DCMAKE_CROSSCOMPILING_EMULATOR="$GITHUB_WORKSPACE/.github/scripts/adb-run.sh"
+      - name: Build
+        run: cmake --build build
+      - name: Enable KVM
+        if: matrix.test
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # Cross-compiled targets are registered as one CTest entry per
+      # executable, run on the emulator through adb-run.sh.
+      - name: Test
+        if: matrix.test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: ctest --test-dir build --output-on-failure
+
   emscripten:
     name: Emscripten (${{ matrix.name }})
     strategy:
