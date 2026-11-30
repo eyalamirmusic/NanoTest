@@ -35,9 +35,9 @@ clang-format -i Lib/NanoTest/*.h Lib/NanoTest/*.cpp Tests/*.cpp
 
 ## Architecture
 
-The public API is a single header (`Lib/NanoTest/NanoTest.h`) exposing three free functions (`nano::test`, `nano::run`, `nano::check`). A separate `NanoTestMain` library provides a prebuilt `main()` so test files don't need one. All internal types are hidden in implementation-only headers inside `Lib/NanoTest/`:
+The public API is a single header (`Lib/NanoTest/NanoTest.h`) exposing three free functions (`nano::test`, `nano::run`, `nano::check`). It includes `TestBody.h`, which holds `nano::TestBody`, the move-only owning callable used for test bodies in place of `std::function` (to keep compile times down); the header needs no std includes, and its out-of-line members live in `TestBody.cpp`. A separate `NanoTestMain` library provides a prebuilt `main()` so test files don't need one. All internal types are hidden in implementation-only headers inside `Lib/NanoTest/`:
 
-- **Types.h** — `TestFailure` and `TestCase` structs
+- **Types.h** — `TestFailure` and `TestCase` structs (includes `TestBody.h` only, not `NanoTest.h`)
 - **Printer.h** — all console output (header, pass, failure, summary)
 - **Registry.h** — singleton test registry, filtering, execution, exception handling
 - **NanoTest.cpp** — wires the public API to the Registry; parses `--list-tests`, `--test` and `--test-group` CLI args

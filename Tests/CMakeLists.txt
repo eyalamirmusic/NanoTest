@@ -9,6 +9,8 @@ nano_add_executable(LibTest.cpp SOURCES LibTest.cpp TARGETS DummyLibraryUnderTes
 
 nano_add_executable(NanoTestFilters SOURCES FilterTests.cpp GROUP_BY PREFIX)
 
+nano_add_executable(NanoTestBodies SOURCES TestBodyTests.cpp NO_MAIN)
+
 nano_add_executable(GroupedByCase
     SOURCES GroupedTests.cpp
     TEST_PREFIX "Case:")

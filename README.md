@@ -174,7 +174,12 @@ NanoTest builds on iOS, Emscripten, and other cross-compilation targets. Test di
 |---|---|
 | `nano::test(name) = body` | Register a test case |
 | `nano::check(expr)` | Assert that an expression is true |
+| `nano::check(expr, message)` | Same, printing `message` if it fails |
 | `nano::run(argc, argv)` | Run tests, supports `--list-tests`, `--test <name>` and `--test-group <name>` |
+
+`NanoTest.h` keeps its includes small: it does not pull in `<functional>`
+(nor, through it, `<string>`, `<vector>` and others on some standard
+libraries), so include the std headers your tests use.
 
 ## Requirements
 

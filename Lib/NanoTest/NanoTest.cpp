@@ -2,18 +2,20 @@
 
 #include "Registry.h"
 
+#include <utility>
+
 namespace nano
 {
 
-TestProxy& TestProxy::operator=(const std::function<void()>& body)
+TestProxy& TestProxy::operator=(TestBody body)
 {
-    test(name, body);
+    test(name, std::move(body));
     return *this;
 }
 
-bool test(std::string_view name, const std::function<void()>& body)
+bool test(std::string_view name, TestBody body)
 {
-    getRegistry().add(name, body);
+    getRegistry().add(name, std::move(body));
     return true;
 }
 
@@ -54,7 +56,13 @@ int run(int argc, char* argv[])
     return run(options);
 }
 
-void check(bool expr, std::string_view exprStr, const std::source_location& loc)
+void check(bool expr, std::source_location loc)
+{
+    if (!expr)
+        getRegistry().fail(loc, {});
+}
+
+void check(bool expr, std::string_view exprStr, std::source_location loc)
 {
     if (!expr)
         getRegistry().fail(loc, exprStr);
