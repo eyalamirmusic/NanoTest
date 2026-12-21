@@ -40,11 +40,13 @@ The public API is a single header (`Lib/NanoTest/NanoTest.h`) exposing three fre
 - **Types.h** — `TestFailure` and `TestCase` structs (includes `TestBody.h` only, not `NanoTest.h`)
 - **Printer.h** — all console output (header, pass, failure, summary)
 - **Registry.h** — singleton test registry, filtering, execution, exception handling
-- **NanoTest.cpp** — wires the public API to the Registry; parses `--list-tests`, `--test` and `--test-group` CLI args
+- **NanoTest.cpp** — wires the public API to the Registry; CLI args (`--list-tests [--with-tags]`, `--test`, `--test-group`, `--tag`, `--exclude-tag`) are parsed by `parseArguments` in Registry.h
 
-**CMake integration** (`Lib/NanoTestDiscoverTests.cmake` + `NanoTestAddTests.cmake`): `nano_add_executable(MyTests file.cpp)` creates a test target, links NanoTest, and sets up post-build test discovery. `GROUP_BY CASE|PREFIX|EXECUTABLE` (default `CASE`, or `NANO_TEST_GROUP_BY`) decides whether discovery registers one CTest entry per case, per first name segment (`--test-group`), or per executable; `PROPERTIES` applies through a configure-time include file over the CTest-time `<TARGET>_TESTS` list. The grouping mode is on the POST_BUILD command line, so changing it relinks and rediscovers. When cross-compiling, discovery is skipped and the target is registered as a single CTest entry.
+`nano::Tags` (public header) holds up to 8 tag views; the Registry copies them into `TestCase::tags`. `Tags::nightly()` is the built-in `"nightly"` tag.
 
-`Tests/CheckDiscovery.cmake` checks the registered entries through `ctest --show-only=json-v1`, reruns `NanoTestAddTests.cmake` in each grouping mode to check it prints no warning, and runs `FailingGroup` to check how a grouped failure is reported.
+**CMake integration** (`Lib/NanoTestDiscoverTests.cmake` + `NanoTestAddTests.cmake`): `nano_add_executable(MyTests file.cpp)` creates a test target, links NanoTest, and sets up post-build test discovery. `GROUP_BY CASE|PREFIX|EXECUTABLE` (default `CASE`, or `NANO_TEST_GROUP_BY`) decides whether discovery registers one CTest entry per case, per first name segment (`--test-group`), or per executable; `PROPERTIES` applies through a configure-time include file over the CTest-time `<TARGET>_TESTS` list. The grouping mode is on the POST_BUILD command line, so changing it relinks and rediscovers. Discovery runs `--list-tests --with-tags` (a line without a tab is an untagged case) and writes entry labels (C++ tags plus `TAG <label> MATCHING <regex>` / `NIGHTLY_MATCHING <regex>` patterns) to `<TARGET>_tests_labels.cmake`, included after the PROPERTIES file so it merges with `PROPERTIES LABELS` (via `<TARGET>_PROPERTY_LABELS`). Patterns go to `<TARGET>_tag_patterns.cmake` with its hash on the command line. A PREFIX/EXECUTABLE group whose cases' labels differ is registered per case. When cross-compiling, discovery is skipped and the target is registered as a single CTest entry.
+
+`Tests/CheckDiscovery.cmake` checks the registered entries and labels (`Tagged*` targets over `TaggedCases.cpp`, `-L`/`-LE nightly`) through `ctest --show-only=json-v1`, runs discovery on `OldListing` (no-tab output), reruns `NanoTestAddTests.cmake` in each grouping mode to check it prints no warning, and runs `FailingGroup` to check how a grouped failure is reported.
 
 ## Code Style
 

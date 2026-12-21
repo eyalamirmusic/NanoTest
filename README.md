@@ -160,9 +160,65 @@ ctest --test-dir build --output-on-failure
 # Run a group: the test named Net and every test under Net/
 ./build/MyTests --test-group Net
 
+# Run only tests tagged nightly, or everything except them
+./build/MyTests --tag nightly
+./build/MyTests --exclude-tag nightly
+
 # List all registered tests
 ./build/MyTests --list-tests
+
+# List them with their tags: "name<TAB>tag1;tag2" (nothing after the tab if untagged)
+./build/MyTests --list-tests --with-tags
 ```
+
+`--tag` and `--exclude-tag` narrow whatever `--test` / `--test-group` select.
+`--list-tests` always lists every registered test, ignoring the filters.
+
+### Tags
+
+Tests can carry text tags. `nano::Tags::nightly()` is the built-in tag for
+long tests meant for nightly runs; any other text works too:
+
+```cpp
+auto bigDownload = nano::test("Net/BigDownload", nano::Tags::nightly()) = [] { /*...*/ };
+auto hugeScene = nano::test("Render/HugeScene", nano::Tags::nightly().add("gpu")) = [] { /*...*/ };
+auto shader = nano::test("Render/Shader", nano::Tags {"gpu", "slow"}, [] { /*...*/ });
+```
+
+A test keeps up to 8 tags; empty and duplicate tags, and any past the 8th, are
+ignored. Tags should not contain `;`, tabs or newlines.
+
+### Nightly tests in CI
+
+Discovery turns each test's tags into CTest `LABELS`. Tests can also be
+tagged from CMake by name, without touching the C++: `TAG <label> MATCHING
+<regex>` (repeatable) labels every test whose name, without `TEST_PREFIX`,
+matches the regex, and `NIGHTLY_MATCHING <regex>` is short for
+`TAG nightly MATCHING <regex>`:
+
+```cmake
+nano_add_executable(MyTests SOURCES tests.cpp
+    NIGHTLY_MATCHING "/Slow/|Huge"
+    TAG gpu MATCHING "^Render/")
+```
+
+Then run everything but the nightly tests on pull requests, and everything
+nightly:
+
+```bash
+ctest --test-dir build -LE nightly   # pull requests
+ctest --test-dir build               # nightly
+ctest --test-dir build -L nightly    # only the nightly tests
+```
+
+Labels from C++ tags, from patterns and from `PROPERTIES LABELS` are merged,
+without duplicates. Under `GROUP_BY PREFIX` or `EXECUTABLE`, an entry whose
+cases all carry the same labels gets those labels; if they differ (say,
+`Net/BigDownload` is nightly but `Net/Get` isn't), that group's cases are
+registered one entry each, as under `CASE`, so that `-LE nightly` never runs
+a nightly case. These keywords work on `nano_add_executable`,
+`nano_setup_target` and `nano_discover_tests`; when cross-compiling, the
+single entry gets no labels.
 
 ## Cross-Compilation
 
@@ -173,9 +229,10 @@ NanoTest builds on iOS, Emscripten, and other cross-compilation targets. Test di
 | Function | Description |
 |---|---|
 | `nano::test(name) = body` | Register a test case |
+| `nano::test(name, tags) = body` | Register a tagged test case (`nano::Tags`) |
 | `nano::check(expr)` | Assert that an expression is true |
 | `nano::check(expr, message)` | Same, printing `message` if it fails |
-| `nano::run(argc, argv)` | Run tests, supports `--list-tests`, `--test <name>` and `--test-group <name>` |
+| `nano::run(argc, argv)` | Run tests, supports `--list-tests [--with-tags]`, `--test <name>`, `--test-group <name>`, `--tag <tag>` and `--exclude-tag <tag>` |
 
 `NanoTest.h` keeps its includes small: it does not pull in `<functional>`
 (nor, through it, `<string>`, `<vector>` and others on some standard
