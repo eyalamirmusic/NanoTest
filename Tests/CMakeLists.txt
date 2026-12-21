@@ -11,6 +11,8 @@ nano_add_executable(NanoTestFilters SOURCES FilterTests.cpp GROUP_BY PREFIX)
 
 nano_add_executable(NanoTestBodies SOURCES TestBodyTests.cpp NO_MAIN)
 
+nano_add_executable(NanoTestTags SOURCES TagTests.cpp)
+
 nano_add_executable(GroupedByCase
     SOURCES GroupedTests.cpp
     TEST_PREFIX "Case:")
@@ -27,9 +29,42 @@ nano_add_executable(GroupedWhole
     GROUP_BY EXECUTABLE
     PROPERTIES LABELS whole)
 
+# Labels from C++ tags and from patterns (the ';' in "^Spaced|;never" checks
+# that a regex keeps it).
+nano_add_executable(TaggedByCase
+    SOURCES TaggedCases.cpp
+    TEST_PREFIX "TagCase:"
+    TAG nightly MATCHING "/Slow/|Huge"
+    TAG gpu MATCHING "^Render/"
+    TAG spaced MATCHING "^Spaced|;never")
+
+nano_add_executable(TaggedByPrefix
+    SOURCES TaggedCases.cpp
+    TEST_PREFIX "TagPrefix:"
+    GROUP_BY PREFIX
+    NIGHTLY_MATCHING "/Slow/|Huge"
+    TAG gpu MATCHING "^Render/"
+    PROPERTIES LABELS "tagged;gpu" TIMEOUT 100)
+
+nano_add_executable(TaggedWhole
+    SOURCES TaggedCases.cpp
+    TEST_PREFIX "TagWhole:"
+    GROUP_BY EXECUTABLE
+    NIGHTLY_MATCHING "/Slow/|Huge"
+    TAG gpu MATCHING "^Render/")
+
+add_executable(NightlyWhole GroupedTests.cpp)
+nano_setup_target(NightlyWhole
+    WITH_MAIN
+    TEST_PREFIX "NightlyWhole:"
+    GROUP_BY EXECUTABLE
+    NIGHTLY_MATCHING ".")
+
 if(NOT CMAKE_CROSSCOMPILING)
     add_executable(FailingGroup FailingGroup.cpp)
     target_link_libraries(FailingGroup PRIVATE NanoTestMain)
+
+    add_executable(OldListing OldListing.cpp)
 
     add_test(NAME CheckDiscovery
         COMMAND ${CMAKE_COMMAND}
@@ -40,5 +75,10 @@ if(NOT CMAKE_CROSSCOMPILING)
             -D "GROUPED_BY_CASE=$<TARGET_FILE:GroupedByCase>"
             -D "GROUPED_BY_PREFIX=$<TARGET_FILE:GroupedByPrefix>"
             -D "GROUPED_WHOLE=$<TARGET_FILE:GroupedWhole>"
+            -D "TAGGED_BY_CASE=$<TARGET_FILE:TaggedByCase>"
+            -D "TAGGED_BY_PREFIX=$<TARGET_FILE:TaggedByPrefix>"
+            -D "TAGGED_WHOLE=$<TARGET_FILE:TaggedWhole>"
+            -D "NIGHTLY_WHOLE=$<TARGET_FILE:NightlyWhole>"
+            -D "OLD_LISTING=$<TARGET_FILE:OldListing>"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/CheckDiscovery.cmake")
 endif()

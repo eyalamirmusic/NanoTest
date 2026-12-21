@@ -3,6 +3,7 @@
 #include "TestBody.h"
 
 #include <string>
+#include <vector>
 
 namespace nano
 {
@@ -19,6 +20,7 @@ struct TestCase
 {
     std::string name;
     TestBody body;
+    std::vector<std::string> tags {};
 };
 
 } // namespace nano
