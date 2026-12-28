@@ -66,6 +66,12 @@ if(NOT CMAKE_CROSSCOMPILING)
 
     add_executable(OldListing OldListing.cpp)
 
+    # Left out of the build: its CTest entry has to fail.
+    nano_add_executable(NeverBuilt
+        SOURCES GroupedTests.cpp
+        PROPERTIES WILL_FAIL TRUE)
+    set_target_properties(NeverBuilt PROPERTIES EXCLUDE_FROM_ALL TRUE)
+
     add_test(NAME CheckDiscovery
         COMMAND ${CMAKE_COMMAND}
             -D "CTEST_COMMAND=${CMAKE_CTEST_COMMAND}"
