@@ -146,7 +146,9 @@ cmake -B build && cmake --build build && ctest --test-dir build
 1/1 Test #1: Addition .....   Passed    0.00 sec
 ```
 
-Each test is automatically discovered and registered with CTest.
+Each test is automatically discovered and registered with CTest. Until an
+executable's first build, CTest has one entry for it, named after the target,
+which fails and says that the target has not been built.
 
 ### Running Tests
 

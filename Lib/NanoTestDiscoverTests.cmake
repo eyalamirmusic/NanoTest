@@ -254,13 +254,17 @@ function(nano_discover_tests TARGET)
 
     # Placeholder so IDEs (notably CLion) see the test target at configure
     # time, before the first build. POST_BUILD replaces it with the real
-    # entries. The EXISTS guard prevents a reconfigure from clobbering
+    # entries. Until then it fails, so that a broken build can't look green.
+    # The EXISTS guard prevents a reconfigure from clobbering
     # the real entries when the target is already up-to-date and POST_BUILD
     # won't re-run. The grouping options are on the POST_BUILD command line,
     # so changing them relinks the target and discovery runs again.
     if(NOT EXISTS "${_ctest_file}")
+        set(_not_built_script
+            "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/NanoTestNotBuilt.cmake")
         file(WRITE "${_ctest_file}"
-            "add_test(${TARGET} \"${CMAKE_COMMAND}\" -E true)\n"
+            "add_test(${TARGET} \"${CMAKE_COMMAND}\""
+            " -D \"TEST_TARGET=${TARGET}\" -P \"${_not_built_script}\")\n"
             "set([==[${TARGET}_TESTS]==] [==[${TARGET}]==])\n")
     endif()
 

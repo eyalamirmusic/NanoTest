@@ -445,6 +445,29 @@ foreach(mode_target IN ITEMS
     endif()
 endforeach()
 
+# A target that was never built fails the CTest run and is named in its output.
+# Run from a directory of its own, without the target's WILL_FAIL property.
+set(not_built_dir "${TEST_DIR}/NotBuiltCheck")
+file(WRITE "${not_built_dir}/CTestTestfile.cmake"
+    "include([==[${TEST_DIR}/NeverBuilt_tests.cmake]==])\n")
+
+execute_process(
+    COMMAND "${CTEST_COMMAND}" --test-dir "${not_built_dir}" --output-on-failure
+    OUTPUT_VARIABLE not_built_output
+    ERROR_VARIABLE not_built_output
+    RESULT_VARIABLE result
+)
+
+if(result EQUAL 0)
+    report("ctest passed for a target that was not built")
+endif()
+
+string(FIND "${not_built_output}" "NeverBuilt has not been built" position)
+
+if(position EQUAL -1)
+    report("ctest did not say NeverBuilt was not built:\n${not_built_output}")
+endif()
+
 # A grouped run with a failing case runs the rest and names the failure.
 execute_process(
     COMMAND "${FAILING_GROUP}" --test-group Failing
